@@ -18,6 +18,8 @@
   button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--cor);background:var(--cor);color:#fff;cursor:pointer}
   button.sec{background:transparent;color:var(--cor)} button:disabled{opacity:.45;cursor:default}
   .remover{margin-top:12px}
+  .total{margin-left:6px;padding:2px 10px;border-radius:99px;background:var(--cor);color:#fff;font-size:.8rem}
+  .total:empty{display:none}
   pre{background:#16233a;color:#e8eef8;padding:12px;border-radius:8px;overflow:auto;font-size:.85rem}
   #avisos{color:var(--erro);padding-left:18px}
 </style>
@@ -58,7 +60,7 @@
 </main>
 <template id="modelo">
   <fieldset>
-    <legend>Viagem</legend>
+    <legend>Viagem <span class="total"></span></legend>
     <div class="grade">
       <label>Origem (aeroporto)<input data-c="origem" maxlength="3" placeholder="GIG"></label>
       <label>Destino (aeroporto)<input data-c="destino" maxlength="3" placeholder="POA"></label>
@@ -107,12 +109,14 @@ function atualizar() {
     if (v.data_ida_ate && v.data_ida_ate < v.data_ida) erro("o fim da ida é anterior ao início.");
     if (v.data_volta_ate && !v.data_volta) erro("preencha \"Volta de\".");
     if (v.data_volta_ate && v.data_volta_ate < v.data_volta) erro("o fim da volta é anterior ao início.");
+    el.querySelector(".total").textContent = "";
     if (v.data_ida) {
       const idas = datas(v.data_ida, v.data_ida_ate);
       const voltas = v.data_volta ? datas(v.data_volta, v.data_volta_ate) : [null];
       if (idas.length > 3 || (v.data_volta && voltas.length > 3)) erro("mais de 3 datas no intervalo; cada data será verificada com menos frequência.");
       let total = 0;
       idas.filter(i => i >= hoje).forEach(i => voltas.forEach(r => { if (r === null || r >= i) total++; }));
+      el.querySelector(".total").textContent = total === 1 ? "1 combinação" : `${total} combinações`;
       if (!total) erro("não há combinação de datas futura e válida.");
       porRodada += Math.min(total, porExecucao || 0);
     }
