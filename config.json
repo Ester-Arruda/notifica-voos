@@ -1,24 +1,22 @@
 {
-  "buscas_por_execucao": 5,
+  "buscas_por_execucao": 2,
   "execucoes_por_dia": 2,
   "voos": [
     {
       "origem": "GIG",
       "destino": "POA",
-      "data_ida": "2026-12-17",
-      "data_ida_ate": "2026-12-18",
-      "data_volta": "2026-12-28",
-      "data_volta_ate": "2026-12-29",
+      "data_ida": "2026-12-18",
+      "data_volta": "2026-12-29",
       "adultos": 1,
       "preco_maximo": 600
     },
     {
       "origem": "RIO",
-      "destino": "BOG",
-      "data_ida": "2027-05-01",
-      "data_volta": "2027-05-29",
+      "destino": "FLN",
+      "data_ida": "2026-12-13",
+      "data_volta": "2026-12-27",
       "adultos": 1,
-      "preco_maximo": 1000
+      "preco_maximo": 300
     }
   ]
 }
