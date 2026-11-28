@@ -56,12 +56,20 @@ def combinacoes(voo, hoje):
     ]
 
 
-def lote(itens, tamanho, agora):
-    """Reveza as combinações entre as execuções (02h, 12h e 18h UTC), sem guardar estado."""
+def lote(itens, tamanho, agora, por_dia=3):
+    """Reveza as combinações entre as execuções, sem guardar estado.
+
+    Horários esperados (UTC): 3 por dia = 02h, 12h, 18h; 2 por dia = 00h, 12h.
+    """
     if len(itens) <= tamanho:
         return itens
-    turno = 0 if agora.hour < 12 else 1 if agora.hour < 18 else 2
-    inicio = (agora.date().toordinal() * 3 + turno) * tamanho
+    if por_dia == 3:
+        turno = 0 if agora.hour < 12 else 1 if agora.hour < 18 else 2
+    elif por_dia == 2:
+        turno = 0 if agora.hour < 12 else 1
+    else:
+        turno = 0
+    inicio = (agora.date().toordinal() * por_dia + turno) * tamanho
     return [itens[(inicio + i) % len(itens)] for i in range(tamanho)]
 
 
@@ -101,6 +109,7 @@ def main():
     with open("config.json", encoding="utf-8") as arquivo:
         config = json.load(arquivo)
     por_execucao = config.get("buscas_por_execucao", 2)  # por viagem
+    por_dia = config.get("execucoes_por_dia", 2)
 
     agora = datetime.now(timezone.utc)
     hoje = agora.astimezone(timezone(timedelta(hours=-3))).date()
@@ -111,7 +120,7 @@ def main():
         if not todas:
             print(f"{viagem['origem']}-{viagem['destino']}: nenhuma data futura, ignorando")
             continue
-        for voo in lote(todas, por_execucao, agora):
+        for voo in lote(todas, por_execucao, agora, por_dia):
             rota = f"{voo['origem']}-{voo['destino']} ida {voo['data_ida']} volta {voo['data_volta']}"
             try:
                 dados = buscar(voo)

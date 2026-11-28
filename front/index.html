@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Monitor de passagens</title>
+<style>
+  :root{--fundo:#f3f6fa;--cartao:#fff;--texto:#16233a;--suave:#5c6b82;--linha:#d5dde8;--cor:#1459c7;--erro:#b3261e}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--fundo);color:var(--texto);font:16px/1.4 system-ui,sans-serif}
+  main{max-width:640px;margin:0 auto;padding:24px 16px}
+  h1{font-size:1.5rem;margin:0 0 4px} p{color:var(--suave);margin:0 0 16px}
+  section,fieldset{background:var(--cartao);border:1px solid var(--linha);border-radius:12px;padding:16px;margin:0 0 16px}
+  legend{font-weight:600;padding:0 6px}
+  .grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  label{display:block;font-size:.85rem;color:var(--suave);min-width:0}
+  input,select{width:100%;margin-top:4px;padding:9px;border:1px solid var(--linha);border-radius:8px;font:inherit;color:var(--texto);background:#fff}
+  button{font:inherit;padding:10px 16px;border-radius:8px;border:1px solid var(--cor);background:var(--cor);color:#fff;cursor:pointer}
+  button.sec{background:transparent;color:var(--cor)} button:disabled{opacity:.45;cursor:default}
+  .remover{margin-top:12px}
+  pre{background:#16233a;color:#e8eef8;padding:12px;border-radius:8px;overflow:auto;font-size:.85rem}
+  #avisos{color:var(--erro);padding-left:18px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Monitor de passagens</h1>
+  <p>Entre para ver o consumo e editar suas buscas.</p>
+  <section>
+    <label>Senha do painel<input id="senha" type="password" autocomplete="current-password"></label>
+    <p></p>
+    <button type="button" id="entrar">Entrar</button>
+    <p id="entrada" role="status"></p>
+  </section>
+  <div id="painel" hidden>
+  <section>
+    <strong id="uso"></strong>
+    <progress id="barra" max="250" value="0" style="width:100%"></progress>
+    <span id="renova"></span>
+  </section>
+  <form id="form">
+    <div id="viagens"></div>
+    <p><button type="button" class="sec" id="adicionar">Adicionar outro destino</button></p>
+    <section class="grade">
+      <label>Combinações por execução<input id="porExecucao" type="number" min="1" value="4"></label>
+      <label>Execuções por dia no Render<select id="porDia"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option></select></label>
+    </section>
+  </form>
+  <section>
+    <strong id="consumo"></strong>
+    <ul id="avisos"></ul>
+    <pre id="saida"></pre>
+    <button type="button" id="salvar">Salvar no GitHub</button>
+    <button type="button" class="sec" id="copiar">Copiar config.json</button>
+    <p id="status" role="status"></p>
+  </section>
+  </div>
+</main>
+<template id="modelo">
+  <fieldset>
+    <legend>Viagem</legend>
+    <div class="grade">
+      <label>Origem (aeroporto)<input data-c="origem" maxlength="3" placeholder="GIG"></label>
+      <label>Destino (aeroporto)<input data-c="destino" maxlength="3" placeholder="POA"></label>
+      <label>Ida de<input data-c="data_ida" type="date"></label>
+      <label>Ida até (opcional)<input data-c="data_ida_ate" type="date"></label>
+      <label>Volta de (vazio = só ida)<input data-c="data_volta" type="date"></label>
+      <label>Volta até (opcional)<input data-c="data_volta_ate" type="date"></label>
+      <label>Adultos<input data-c="adultos" type="number" min="1" value="1"></label>
+      <label>Avisar abaixo de (R$)<input data-c="preco_maximo" type="number" min="1"></label>
+    </div>
+    <button type="button" class="sec remover">Remover viagem</button>
+  </fieldset>
+</template>
+<script>
+const $ = id => document.getElementById(id);
+
+function adicionar(dados = {}) {
+  const el = $("modelo").content.firstElementChild.cloneNode(true);
+  el.querySelectorAll("[data-c]").forEach(i => { if (dados[i.dataset.c] != null) i.value = dados[i.dataset.c]; });
+  el.querySelector(".remover").onclick = () => { el.remove(); atualizar(); };
+  $("viagens").append(el);
+}
+
+function datas(de, ate) {
+  const lista = [];
+  for (let d = new Date(de + "T00:00:00Z"), fim = new Date((ate || de) + "T00:00:00Z"); d <= fim && lista.length < 400; d.setUTCDate(d.getUTCDate() + 1))
+    lista.push(d.toISOString().slice(0, 10));
+  return lista;
+}
+
+function atualizar() {
+  const avisos = [], voos = [];
+  const porExecucao = Number($("porExecucao").value), porDia = Number($("porDia").value);
+  const hoje = new Date().toLocaleDateString("en-CA", {timeZone: "America/Sao_Paulo"});
+  let porRodada = 0;
+  if (!Number.isInteger(porExecucao) || porExecucao < 1) avisos.push("Combinações por execução: use um número inteiro a partir de 1.");
+
+  [...$("viagens").children].forEach((el, n) => {
+    const v = {};
+    el.querySelectorAll("[data-c]").forEach(i => { const t = i.value.trim(); if (t) v[i.dataset.c] = i.type === "number" ? Number(t) : t.toUpperCase(); });
+    const erro = m => avisos.push(`Viagem ${n + 1}: ${m}`);
+    if (!/^[A-Z]{3}$/.test(v.origem || "") || !/^[A-Z]{3}$/.test(v.destino || "")) erro("informe origem e destino com 3 letras.");
+    if (!v.data_ida) erro("informe a data de ida.");
+    if (!(v.preco_maximo > 0)) erro("informe o preço máximo.");
+    if (!Number.isInteger(v.adultos) || v.adultos < 1) erro("informe o número de adultos.");
+    if (v.data_ida_ate && v.data_ida_ate < v.data_ida) erro("o fim da ida é anterior ao início.");
+    if (v.data_volta_ate && !v.data_volta) erro("preencha \"Volta de\".");
+    if (v.data_volta_ate && v.data_volta_ate < v.data_volta) erro("o fim da volta é anterior ao início.");
+    if (v.data_ida) {
+      const idas = datas(v.data_ida, v.data_ida_ate);
+      const voltas = v.data_volta ? datas(v.data_volta, v.data_volta_ate) : [null];
+      if (idas.length > 3 || (v.data_volta && voltas.length > 3)) erro("mais de 3 datas no intervalo; cada data será verificada com menos frequência.");
+      let total = 0;
+      idas.filter(i => i >= hoje).forEach(i => voltas.forEach(r => { if (r === null || r >= i) total++; }));
+      if (!total) erro("não há combinação de datas futura e válida.");
+      porRodada += Math.min(total, porExecucao || 0);
+    }
+    voos.push(v);
+  });
+
+  if (!voos.length) avisos.push("Adicione pelo menos uma viagem.");
+  const mes = porRodada * porDia * 31;
+  $("consumo").textContent = `Consumo estimado: até ${mes} de 250 buscas gratuitas por mês`;
+  if (mes > 250) avisos.push("O consumo passa do plano gratuito da SerpApi.");
+
+  $("avisos").replaceChildren(...avisos.map(a => Object.assign(document.createElement("li"), {textContent: a})));
+  // avisos sobre quantidade de datas e cota não impedem a cópia
+  const bloqueia = avisos.some(a => !/mais de 3 datas|plano gratuito/.test(a));
+  $("copiar").disabled = bloqueia;
+  $("salvar").disabled = bloqueia;
+  $("status").textContent = "";
+  $("saida").textContent = JSON.stringify({buscas_por_execucao: porExecucao, execucoes_por_dia: porDia, voos}, null, 2);
+}
+
+const cabecalho = () => ({"X-Senha": encodeURIComponent($("senha").value)});
+
+function mostrarUso(c) {
+  if (!c || c.total_searches_left == null) { $("uso").textContent = "Consumo indisponível agora."; $("barra").hidden = true; return; }
+  $("barra").hidden = false;
+  $("uso").textContent = `${c.this_month_usage} buscas usadas, ${c.total_searches_left} restantes`;
+  $("barra").max = c.searches_per_month || 250;
+  $("barra").value = c.this_month_usage || 0;
+  $("renova").textContent = c.plan_renewal_date ? `Renovação do plano: ${c.plan_renewal_date}` : "";
+}
+
+$("entrar").onclick = async () => {
+  $("entrar").disabled = true;
+  $("entrada").textContent = "Carregando...";
+  try {
+    const r = await fetch("/dados", {headers: cabecalho()});
+    if (!r.ok) throw new Error(await r.text());
+    const {config, consumo} = await r.json();
+    $("viagens").replaceChildren();
+    (config.voos?.length ? config.voos : [{}]).forEach(adicionar);
+    $("porExecucao").value = config.buscas_por_execucao ?? 2;
+    $("porDia").value = config.execucoes_por_dia ?? 2;
+    mostrarUso(consumo);
+    $("painel").hidden = false;
+    $("entrada").textContent = "Dados carregados.";
+    atualizar();
+  } catch (e) { $("entrada").textContent = e.message; }
+  $("entrar").disabled = false;
+};
+
+$("form").addEventListener("input", atualizar);
+$("form").addEventListener("submit", e => e.preventDefault());
+$("adicionar").onclick = () => { adicionar(); atualizar(); };
+$("copiar").onclick = async () => {
+  try { await navigator.clipboard.writeText($("saida").textContent); $("copiar").textContent = "Copiado!"; }
+  catch { $("copiar").textContent = "Selecione o texto e copie"; }
+  setTimeout(() => $("copiar").textContent = "Copiar config.json", 2000);
+};
+$("salvar").onclick = async () => {
+  $("salvar").disabled = true;
+  $("status").textContent = "Salvando...";
+  try {
+    const r = await fetch("/salvar", {method: "POST", headers: cabecalho(), body: $("saida").textContent});
+    $("status").textContent = await r.text();
+  } catch { $("status").textContent = "Sem conexão com o servidor."; }
+  $("salvar").disabled = false;
+};
+</script>
+</body>
+</html>
