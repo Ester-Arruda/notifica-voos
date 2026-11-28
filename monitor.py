@@ -75,7 +75,7 @@ def lote(itens, tamanho, agora, por_dia=3):
 
 def ofertas_abaixo(dados, limite):
     todas = dados.get("best_flights", []) + dados.get("other_flights", [])
-    boas = [o for o in todas if o.get("price") and o["price"] < limite]
+    boas = [o for o in todas if o.get("price") and o["price"] <= limite]
     return sorted(boas, key=lambda o: o["price"])
 
 
