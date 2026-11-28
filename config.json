@@ -1,5 +1,5 @@
 {
-  "buscas_por_execucao": 4,
+  "buscas_por_execucao": 3,
   "execucoes_por_dia": 2,
   "voos": [
     {
@@ -13,10 +13,9 @@
     },
     {
       "origem": "GIG",
-      "destino": "FLN",
-      "data_ida": "2026-12-13",
-      "data_volta": "2026-12-27",
-      "data_volta_ate": "2026-12-28",
+      "destino": "VIX",
+      "data_ida": "2026-12-01",
+      "data_volta": "2026-12-10",
       "adultos": 1,
       "preco_maximo": 2000
     }
