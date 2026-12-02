@@ -30,8 +30,8 @@ def validar(config):
         raise ValueError("informe de 1 a 5 viagens")
     if not inteiro(config.get("buscas_por_execucao"), 1, 20):
         raise ValueError("combinações por execução deve ficar entre 1 e 20")
-    if not inteiro(config.get("execucoes_por_dia"), 1, 3):
-        raise ValueError("execuções por dia deve ficar entre 1 e 3")
+    if not inteiro(config.get("execucoes_por_dia"), 1, 48):
+        raise ValueError("execuções por dia deve ficar entre 1 e 48")
     hoje = datetime.now(timezone(timedelta(hours=-3))).date()
     limpos = []
     for voo in voos:
