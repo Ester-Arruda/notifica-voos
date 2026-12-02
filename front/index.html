@@ -44,7 +44,10 @@
   <form id="form">
     <div id="viagens"></div>
     <p><button type="button" class="sec" id="adicionar">Adicionar outro destino</button></p>
-    <input id="porDia" type="number" min="1" max="48" value="2">
+    <section class="grade">
+      <label>Combinações por execução<input id="porExecucao" type="number" min="1" value="4"></label>
+      <label>Execuções por dia no Render<input id="porDia" type="number" min="1" max="48" value="2"></label>
+    </section>
   </form>
   <section>
     <strong id="consumo"></strong>
