@@ -56,20 +56,12 @@ def combinacoes(voo, hoje):
     ]
 
 
-def lote(itens, tamanho, agora, por_dia=3):
-    """Reveza as combinações entre as execuções, sem guardar estado.
-
-    Horários esperados (UTC): 3 por dia = 02h, 12h, 18h; 2 por dia = 00h, 12h.
-    """
+def lote(itens, tamanho, agora, por_dia):
+    """Reveza as combinações entre as execuções, sem guardar estado."""
     if len(itens) <= tamanho:
         return itens
-    if por_dia == 3:
-        turno = 0 if agora.hour < 12 else 1 if agora.hour < 18 else 2
-    elif por_dia == 2:
-        turno = 0 if agora.hour < 12 else 1
-    else:
-        turno = 0
-    inicio = (agora.date().toordinal() * por_dia + turno) * tamanho
+    faixa = int(agora.timestamp() // (86400 / por_dia))
+    inicio = faixa * tamanho
     return [itens[(inicio + i) % len(itens)] for i in range(tamanho)]
 
 
