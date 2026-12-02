@@ -1,6 +1,6 @@
 {
   "buscas_por_execucao": 4,
-  "execucoes_por_dia": 2,
+  "execucoes_por_dia": 3,
   "voos": [
     {
       "origem": "GIG",
@@ -18,7 +18,7 @@
       "data_volta": "2026-12-27",
       "data_volta_ate": "2026-12-28",
       "adultos": 1,
-      "preco_maximo": 430
+      "preco_maximo": 500
     }
   ]
 }
