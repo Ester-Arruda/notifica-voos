@@ -124,7 +124,7 @@ function atualizar() {
 
   if (!voos.length) avisos.push("Adicione pelo menos uma viagem.");
   const porDiaBuscas = porRodada * porDia;
-  const dias = porDiaBuscas ? Math.floor(250 / porDiaBuscas) : 0;
+  const dias = porDiaBuscas ? Math.floor(restantes / porDiaBuscas) : 0;
   $("consumo").textContent = `Gasto: ${porDiaBuscas} buscas por dia. A cota gratuita de 250 dura cerca de ${dias} dias.`;
 
   $("avisos").replaceChildren(...avisos.map(a => Object.assign(document.createElement("li"), {textContent: a})));
@@ -137,10 +137,11 @@ function atualizar() {
 }
 
 const cabecalho = () => ({"X-Senha": encodeURIComponent($("senha").value)});
-
+let restantes = 250;
 function mostrarUso(c) {
   if (!c || c.total_searches_left == null) { $("uso").textContent = "Consumo indisponível agora."; $("barra").hidden = true; return; }
   $("barra").hidden = false;
+  restantes = c.total_searches_left;
   $("uso").textContent = `${c.this_month_usage} buscas usadas, ${c.total_searches_left} restantes`;
   $("barra").max = c.searches_per_month || 250;
   $("barra").value = c.this_month_usage || 0;
