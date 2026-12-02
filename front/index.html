@@ -44,10 +44,7 @@
   <form id="form">
     <div id="viagens"></div>
     <p><button type="button" class="sec" id="adicionar">Adicionar outro destino</button></p>
-    <section class="grade">
-      <label>Combinações por execução<input id="porExecucao" type="number" min="1" value="6"></label>
-      <label>Execuções por dia no Render<select id="porDia"><option value="1">1</option><option value="2" selected>2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option></select></label>
-    </section>
+    <input id="porDia" type="number" min="1" max="48" value="2">
   </form>
   <section>
     <strong id="consumo"></strong>
@@ -97,6 +94,7 @@ function atualizar() {
   const porExecucao = Number($("porExecucao").value), porDia = Number($("porDia").value);
   const hoje = new Date().toLocaleDateString("en-CA", {timeZone: "America/Sao_Paulo"});
   let porRodada = 0;
+  if (!Number.isInteger(porDia) || porDia < 1 || porDia > 48) avisos.push("Execuções por dia: use um número inteiro de 1 a 48.");
   if (!Number.isInteger(porExecucao) || porExecucao < 1) avisos.push("Combinações por execução: use um número inteiro a partir de 1.");
 
   [...$("viagens").children].forEach((el, n) => {
@@ -125,9 +123,9 @@ function atualizar() {
   });
 
   if (!voos.length) avisos.push("Adicione pelo menos uma viagem.");
-  const mes = porRodada * porDia * 31;
-  $("consumo").textContent = `Consumo estimado: até ${mes} de 250 buscas gratuitas por mês`;
-  if (mes > 250) avisos.push("O consumo passa do plano gratuito da SerpApi.");
+  const porDiaBuscas = porRodada * porDia;
+  const dias = porDiaBuscas ? Math.floor(250 / porDiaBuscas) : 0;
+  $("consumo").textContent = `Gasto: ${porDiaBuscas} buscas por dia. A cota gratuita de 250 dura cerca de ${dias} dias.`;
 
   $("avisos").replaceChildren(...avisos.map(a => Object.assign(document.createElement("li"), {textContent: a})));
   // avisos sobre quantidade de datas e cota não impedem a cópia
