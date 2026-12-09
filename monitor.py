@@ -29,6 +29,8 @@ def buscar(voo):
     with urllib.request.urlopen(url, timeout=120) as resposta:
         dados = json.load(resposta)
     if dados.get("error"):
+        if "hasn't returned any results" in dados["error"]:
+            return {}  # sem voos para essa combinação: conta como 0 ofertas
         raise RuntimeError(dados["error"])
     return dados
 
